@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import AliasChoices, BaseModel, Field
 
 from warden.api.schemas.common import SessionID, UserID
 from warden.lib.models.sessions import Session
@@ -8,7 +8,10 @@ from warden.lib.models.sessions import Session
 
 class CreateSession(BaseModel):
     user_id: str
-    slurm_job_id: str
+    # slurm_job_id is still accepted from QRMI clients released before the rename
+    scheduler_job_id: str = Field(
+        validation_alias=AliasChoices("scheduler_job_id", "slurm_job_id")
+    )
 
 
 class SessionResponse(BaseModel):

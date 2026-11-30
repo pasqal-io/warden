@@ -25,7 +25,7 @@ def set_auth_config(
 @pytest.mark.asyncio
 async def test_create_session_success(client, app):
     """Nominal test case to create a session for a user using root munge token"""
-    payload = {"user_id": "1000", "slurm_job_id": "1"}
+    payload = {"user_id": "1000", "scheduler_job_id": "1"}
     with mock_munge_auth(app, uid=0):
         response = await client.post("/sessions", json=payload)
     assert response.status_code == 200
@@ -34,9 +34,21 @@ async def test_create_session_success(client, app):
 
 
 @pytest.mark.asyncio
+async def test_create_session_deprecated_slurm_job_id(client, app):
+    """Creating a session with the pre-rename slurm_job_id field still works"""
+    with mock_munge_auth(app, uid=0):
+        response = await client.post(
+            "/sessions", json={"user_id": "1000", "slurm_job_id": "42"}
+        )
+        assert response.status_code == 200
+        response = await client.get("/status")
+    assert [s["scheduler_job_id"] for s in response.json()["open_sessions"]] == ["42"]
+
+
+@pytest.mark.asyncio
 async def test_create_session_non_root(client, app):
     """Creating a session using a non-root munge token should return a Forbidden error"""
-    payload = {"user_id": "1000", "slurm_job_id": "1"}
+    payload = {"user_id": "1000", "scheduler_job_id": "1"}
     with mock_munge_auth(app, uid=1001):
         response = await client.post("/sessions", json=payload)
     assert response.status_code == 403
@@ -45,7 +57,7 @@ async def test_create_session_non_root(client, app):
 @pytest.mark.asyncio
 async def test_create_session_no_auth(client):
     """Creating a session without a munge token should return a Unauthorized error"""
-    payload = {"user_id": "1000", "slurm_job_id": "1"}
+    payload = {"user_id": "1000", "scheduler_job_id": "1"}
     response = await client.post("/sessions", json=payload)
     assert response.status_code == 401
 
@@ -55,7 +67,7 @@ async def test_create_session_configured_admin_user(client, app):
     """Creating a session using a configured admin uid should succeed"""
     set_auth_config(app, admin_users={"1001"})
 
-    payload = {"user_id": "1000", "slurm_job_id": "1"}
+    payload = {"user_id": "1000", "scheduler_job_id": "1"}
     with mock_munge_auth(app, uid=1001):
         response = await client.post("/sessions", json=payload)
     assert response.status_code == 200
@@ -68,7 +80,7 @@ async def test_create_session_non_authorized_user(client, app):
     """Creating a session using a non-authorized user when authorized_users is not empty"""
     set_auth_config(app, authorized_users={"2000"})
 
-    payload = {"user_id": "1000", "slurm_job_id": "1"}
+    payload = {"user_id": "1000", "scheduler_job_id": "1"}
     with mock_munge_auth(app, uid=0):
         response = await client.post("/sessions", json=payload)
     assert response.status_code == 403
@@ -79,7 +91,7 @@ async def test_create_session_authorized_user(client, app):
     """Creating a session using an authorized user when authorized_users is not empty"""
     set_auth_config(app, authorized_users={"1000"})
 
-    payload = {"user_id": "1000", "slurm_job_id": "1"}
+    payload = {"user_id": "1000", "scheduler_job_id": "1"}
     with mock_munge_auth(app, uid=0):
         response = await client.post("/sessions", json=payload)
     assert response.status_code == 200
@@ -93,7 +105,7 @@ async def test_revoke_session_success(client, app):
     user_id = 1000
 
     async_session = app.state.db_session_factory
-    new_session = Session(user_id=str(user_id), slurm_job_id="1")
+    new_session = Session(user_id=str(user_id), scheduler_job_id="1")
 
     async with async_session() as session:
         session.add(new_session)
@@ -119,7 +131,7 @@ async def test_revoke_session_cancel_remaining_jobs(
     user_id = 1000
 
     async_session = app.state.db_session_factory
-    new_session = Session(user_id=str(user_id), slurm_job_id="1")
+    new_session = Session(user_id=str(user_id), scheduler_job_id="1")
 
     async with async_session() as session:
         session.add(new_session)

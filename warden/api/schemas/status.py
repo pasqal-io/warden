@@ -2,7 +2,7 @@ from datetime import datetime
 
 from pydantic import BaseModel
 
-from warden.api.schemas.common import JobID, SessionID, UserID
+from warden.api.schemas.common import JobID, SchedulerJob, SessionID, UserID
 
 
 class CurrentJob(BaseModel):
@@ -13,11 +13,10 @@ class CurrentJob(BaseModel):
     backend_id: str | None
 
 
-class OpenSession(BaseModel):
+class OpenSession(SchedulerJob):
     id: SessionID
     user_id: UserID
     created_at: datetime
-    slurm_job_id: str
 
 
 class StatusResponse(BaseModel):

@@ -29,7 +29,7 @@ async def create_session(
     ensure_user_is_authorized(auth_config, str(payload.user_id))
     new_session = Session(
         user_id=str(payload.user_id),
-        slurm_job_id=payload.slurm_job_id,
+        scheduler_job_id=payload.scheduler_job_id,
     )
     db_session.add(new_session)
     await db_session.flush()
