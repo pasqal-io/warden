@@ -32,8 +32,9 @@ class Session(Base):
         DateTime(timezone=True), nullable=True
     )
     user_id: Mapped[str] = mapped_column(String(255), nullable=False)
-    slurm_job_id: Mapped[str] = mapped_column(
-        String(255), doc="ID of the slurm job which created this session."
+    scheduler_job_id: Mapped[str] = mapped_column(
+        String(255),
+        doc="ID of the scheduler (Slurm, LSF, OCS...) job which created this session.",
     )
 
     @hybrid_property

@@ -16,12 +16,18 @@ from tests.api.conftest import mock_munge_auth
 @pytest.mark.asyncio
 @pytest.mark.parametrize("endpoint", (ACCT_SESSIONS_ENDPOINT,))
 @pytest.mark.parametrize(
-    "query,expected", (("&slurm_job_id=9999", 0), ("&slurm_job_id=1", 1))
+    "query,expected",
+    (
+        ("&scheduler_job_id=9999", 0),
+        ("&scheduler_job_id=1", 1),
+        ("&slurm_job_id=1", 1),
+        ("&scheduler_job_id=1&slurm_job_id=2", 2),
+    ),
 )
-async def test_acct_session_slurm_job_id_filtering(
+async def test_acct_session_scheduler_job_id_filtering(
     client, app, endpoint, query, expected
 ):
-    """Assert that /accounting/sessions can be filtered by slurm_job_id."""
+    """Assert that /accounting/sessions can be filtered by scheduler_job_id."""
     N_USERS = 10
     JOB_STATUSES = ("DONE", "ERROR")
 
@@ -72,6 +78,7 @@ async def test_acct_sessions_nominal(client, app, endpoint):
     for i, session_data in enumerate(body["data"]):
         assert session_data["id"] == str(sessions[i].id)
         assert session_data["user_id"] == user_uids[i]
-        assert session_data["slurm_job_id"] == sessions[i].slurm_job_id
+        assert session_data["scheduler_job_id"] == sessions[i].scheduler_job_id
+        assert session_data["slurm_job_id"] == sessions[i].scheduler_job_id
         assert session_data["total_duration"] == expected_duration
         assert session_data["jobs_count"] == len(JOB_STATUSES)

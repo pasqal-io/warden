@@ -81,7 +81,7 @@ async def run_scheduler(engine: AsyncEngine, conf: Config):
                     nb_run=job.shots,
                     sequence=job.sequence,
                     backend_id=job.backend_id,
-                    batch_id=job.session.slurm_job_id,
+                    batch_id=job.session.scheduler_job_id,
                 ),
                 name=f"Job {job.id} execution worker",
             )

@@ -135,10 +135,15 @@ All three accept the following optional query parameters:
 - `user_id`: restrict to these users (repeatable).
 - `limit` (default and max `100`) and `offset` for pagination.
 
-`GET /accounting/sessions` additionally accepts `session_id` and `slurm_job_id`,
-and `GET /accounting/jobs` accepts `session_id`, `slurm_job_id`, `status` and
+`GET /accounting/sessions` additionally accepts `session_id` and `scheduler_job_id`,
+and `GET /accounting/jobs` accepts `session_id`, `scheduler_job_id`, `status` and
 `job_id` (all repeatable). Only ended sessions/jobs are reported, and unknown
 query parameters are rejected.
+
+`scheduler_job_id` (the ID of the Slurm, LSF or OCS job that opened the session)
+was called `slurm_job_id` before. The old name is deprecated but still works:
+`POST /sessions` and the accounting filters accept it, and responses that carry
+`scheduler_job_id` repeat it as `slurm_job_id`.
 
 See the generated API docs at `http://<warden-host>:<api.port>/docs` for the
 full request/response schema of each route.

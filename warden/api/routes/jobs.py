@@ -63,7 +63,9 @@ async def create_job(
     db_session.add(new_job)
     await db_session.flush()
     await db_session.commit()
-    logger.info(f"Created warden job {new_job.id} for slurm job {session.slurm_job_id}")
+    logger.info(
+        f"Created warden job {new_job.id} for scheduler job {session.scheduler_job_id}"
+    )
     return JobResponse.from_model(new_job)
 
 

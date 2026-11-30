@@ -2,9 +2,9 @@ from datetime import datetime, timezone
 from typing import Annotated, Any
 
 from fastapi import Query
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from warden.api.schemas.common import JobID, SessionID, UserID
+from warden.api.schemas.common import JobID, SchedulerJob, SessionID, UserID
 from warden.lib.models import Session
 from warden.lib.qpu_client.types import JobStatus
 
@@ -52,12 +52,11 @@ class AcctData(BaseModel):
     jobs: JobsSummary
 
 
-class SessionData(BaseModel):
+class SessionData(SchedulerJob):
     id: SessionID
     user_id: UserID
     created_at: datetime
     revoked_at: datetime | None
-    slurm_job_id: str
     total_duration: int = Field(default=0, ge=0)
     jobs_count: int = Field(default=0, ge=0)
 
@@ -68,15 +67,14 @@ class SessionData(BaseModel):
             user_id=session.user_id,
             created_at=session.created_at,
             revoked_at=session.revoked_at,
-            slurm_job_id=session.slurm_job_id,
+            scheduler_job_id=session.scheduler_job_id,
         )
 
 
-class JobData(BaseModel):
+class JobData(SchedulerJob):
     id: JobID
     user_id: UserID
     session_id: SessionID
-    slurm_job_id: str
     status: JobStatus
     shots: int
     execution_time: int
@@ -158,15 +156,27 @@ GetAcctRequestQueryParams = Annotated[AcctRequest, Query()]
 
 # GET /accounting/sessions
 class GetAcctSessionsRequest(AcctRequest):
+    scheduler_job_id: list[str] = Field(
+        default_factory=list,
+        description="Restrict the report to these scheduler job IDs.",
+    )
+
     slurm_job_id: list[str] = Field(
         default_factory=list,
-        description="Restrict the report to these Slurm job IDs.",
+        description="Deprecated, use scheduler_job_id.",
+        json_schema_extra={"deprecated": True},
     )
 
     session_id: list[SessionID] = Field(
         default_factory=list,
         description="Restrict the report to these session IDs.",
     )
+
+    @model_validator(mode="after")
+    def _fold_slurm_job_id(self) -> "GetAcctSessionsRequest":
+        """Filter on the deprecated slurm_job_id values as scheduler job IDs."""
+        self.scheduler_job_id += self.slurm_job_id
+        return self
 
 
 class GetAcctSessionsResponse(AcctResponse):
