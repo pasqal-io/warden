@@ -40,6 +40,17 @@ class JobResponse(BaseModel):
         )
 
 
+class JobDetailResponse(JobResponse):
+    sequence: str
+
+    @classmethod
+    def from_model(cls, job: Job) -> "JobDetailResponse":
+        return cls(
+            **JobResponse.from_model(job).model_dump(),
+            sequence=job.sequence,
+        )
+
+
 class JobLogResponse(BaseModel):
     logs: str = Field(default="There are no logs for this job")
 
