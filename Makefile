@@ -62,6 +62,8 @@ $(VENV)/bin/python: check-python
 
 install: $(VENV)/bin/python
 	$(VENV)/bin/python -m pip install -r requirements.txt $(INSTALL_FLAGS)
+	# Editable: `make run` executes this checkout; the install only provides version metadata
+	$(VENV)/bin/python -m pip install --no-deps -e .
 	$(MAKE) config.yaml
 
 run: migrate
