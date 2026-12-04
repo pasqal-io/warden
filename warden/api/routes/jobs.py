@@ -13,6 +13,7 @@ from warden.api.schemas.jobs import (
     AHSSequence,
     Job,
     JobCreate,
+    JobDetailResponse,
     JobLogResponse,
     JobResponse,
     try_parse_AHSSequence,
@@ -83,14 +84,14 @@ async def get_job(
     id: int,
     db_session: DBSessionDep,
     identity: CurrentUserDep,
-) -> JobResponse:
+) -> JobDetailResponse:
     result = await db_session.execute(
         select(Job).where(Job.user_id == identity.uid, Job.id == id)
     )
     job = result.scalars().one_or_none()
     if job is None:
         raise HTTPException(404, detail="Job not found")
-    return JobResponse.from_model(job)
+    return JobDetailResponse.from_model(job)
 
 
 @router.post("/{id}/cancel")

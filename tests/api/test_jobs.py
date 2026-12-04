@@ -153,6 +153,7 @@ async def test_get_job_success(client, app, serialized_sequence: str):
     assert response.status_code == 200
     data = response.json()
     assert job.user_id == data["user_id"]
+    assert data["sequence"] == serialized_sequence
 
 
 @pytest.mark.asyncio
