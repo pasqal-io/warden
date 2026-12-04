@@ -40,13 +40,22 @@ class JobResponse(BaseModel):
         )
 
 
-class JobDetailResponse(JobResponse):
+class JobDetailResponse(BaseModel):
+    id: int
+    user_id: UserID
+    created_at: datetime
+    status: str
+    results: str | None
     sequence: str
 
     @classmethod
     def from_model(cls, job: Job) -> "JobDetailResponse":
         return cls(
-            **JobResponse.from_model(job).model_dump(),
+            id=job.id,
+            user_id=job.user_id,
+            created_at=job.created_at,
+            status=job.status,
+            results=job.results,
             sequence=job.sequence,
         )
 
