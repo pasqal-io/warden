@@ -3,5 +3,5 @@ import importlib.metadata
 try:
     __version__ = importlib.metadata.version("warden")
 except importlib.metadata.PackageNotFoundError:
-    # Failsafe if Warden was upgraded maunally without re-running `make install`.
+    # Running from a checkout where `make install` was never run.
     __version__ = ""

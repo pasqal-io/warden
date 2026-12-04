@@ -28,6 +28,7 @@ Notes:
 - Make sure you have the rights to create the target Warden folder `/opt/warden`
 - Make sure to check the generated `/opt/warden/config.yaml` configuration file
 - If you need to change the database type used (e.g. from SQLite to PSQL), you need to run the install process again to install the required dependencies
+- To upgrade, re-run the installer (or `git checkout <tag> && make install` in `/opt/warden`), then restart Warden. Checking out a new tag without `make install` leaves stale dependencies and makes Warden report the previous version
 
 ## Operating
 
