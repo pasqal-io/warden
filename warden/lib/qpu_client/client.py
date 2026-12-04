@@ -160,7 +160,7 @@ class QPUClient:
         nb_run: int,
         abstract_sequence: str,
         pasqman_job_id: str,
-        batch_id: str | None = None,
+        batch_id: str,
     ) -> QPUJobInfo:
         """Create job on the QPU to run an abstract Sequence nb_run times.
 
@@ -168,8 +168,6 @@ class QPUClient:
         matched with the warden job that created it.
         """
         # By default, submitting a job to the QPU cancels the previous job submitted
-        if batch_id is None:
-            batch_id = f"pasqal-local-batch-{pasqman_job_id}"
         logger.debug(
             f"Creating pasqman_job_id {pasqman_job_id} for batch id {batch_id}"
         )

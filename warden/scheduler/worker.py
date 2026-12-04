@@ -150,8 +150,8 @@ class LocalQPUWorker:
         job_id: int,
         nb_run: int,
         sequence: str,
-        backend_id: str | None = None,
-        batch_id: str | None = None,
+        backend_id: str | None,
+        batch_id: str,
     ) -> None:
         """Execute job on the QPU"""
 
@@ -211,7 +211,7 @@ class LocalQPUWorker:
         nb_run: int,
         sequence: str,
         backend_id: str | None,
-        batch_id: str | None,
+        batch_id: str,
     ) -> None:
         """Create the job on the QPU"""
 
