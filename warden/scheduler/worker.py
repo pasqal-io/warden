@@ -147,10 +147,11 @@ class LocalQPUWorker:
     async def execute_job(
         self,
         queue: JobUpdateQueue,
+        job_id: int,
         nb_run: int,
         sequence: str,
-        backend_id: str | None = None,
-        batch_id: str | None = None,
+        backend_id: str | None,
+        batch_id: str,
     ) -> None:
         """Execute job on the QPU"""
 
@@ -163,6 +164,7 @@ class LocalQPUWorker:
 
             await self.create_job(
                 job_tracker=job_tracker,
+                job_id=job_id,
                 nb_run=nb_run,
                 sequence=sequence,
                 backend_id=backend_id,
@@ -205,10 +207,11 @@ class LocalQPUWorker:
     async def create_job(
         self,
         job_tracker: JobExecutionTracker,
+        job_id: int,
         nb_run: int,
         sequence: str,
         backend_id: str | None,
-        batch_id: str | None,
+        batch_id: str,
     ) -> None:
         """Create the job on the QPU"""
 
@@ -233,6 +236,7 @@ class LocalQPUWorker:
             qpu_job_info = await self.qpu_client.create_job(
                 nb_run=nb_run,
                 abstract_sequence=sequence,
+                pasqman_job_id=str(job_id),
                 batch_id=batch_id,
             )
 
