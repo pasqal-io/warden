@@ -174,7 +174,7 @@ async def test_run_nominal(
             assert len(job.logs) > 0
             # Every user-visible log line is prefixed with the warden job ID
             for line in job.logs.splitlines():
-                assert line.startswith(f"[Job {job.id}] ")
+                assert line.startswith(f"[QPU job ID: {job.id}] ")
 
         # Warden job IDs are sent to the QPU as the job context's pasqman_job_id
         sent_pasqman_job_ids = {

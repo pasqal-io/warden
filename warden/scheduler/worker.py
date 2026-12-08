@@ -118,7 +118,9 @@ def record_logs(job_tracker: JobExecutionTracker, job_id: int):
     job_log_handler = JobLoggingHandler(job_tracker, logging.INFO)
     job_log_handler.addFilter(JobFilter())
     job_log_handler.setFormatter(
-        logging.Formatter(f"[Job {job_id}] [%(asctime)s] %(levelname)s: %(message)s")
+        logging.Formatter(
+            f"[QPU job ID: {job_id}] [%(asctime)s] %(levelname)s: %(message)s"
+        )
     )
     logger.addHandler(job_log_handler)
     try:
