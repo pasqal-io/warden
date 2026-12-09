@@ -1,6 +1,6 @@
 import asyncio
 import json
-from datetime import datetime
+from datetime import datetime, timezone
 
 import pulser
 import pytest
@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from tests.api.conftest import mock_munge_auth, mock_qpu_client
+from warden.api.routes.dependencies.auth import require_valid_session
 from warden.lib.models.jobs import Job
 from warden.lib.models.sessions import Session
 
@@ -624,3 +625,35 @@ async def test_concurrent_cancels_have_a_single_winner(
 
     assert job.status == "CANCELED"
     assert job.canceled_at is not None
+
+
+@pytest.mark.asyncio
+async def test_create_job_on_session_revoked_meanwhile(
+    client, app, serialized_sequence: str
+):
+    """A session revoked after the request was validated, but before the job
+    was stored: the job is canceled and the request refused."""
+    async_session = app.state.db_session_factory
+    revoked = Session(
+        user_id="1000", slurm_job_id="1", revoked_at=datetime.now(timezone.utc)
+    )
+    async with async_session() as session:
+        session.add(revoked)
+        await session.commit()
+
+    # Stands for a validation that passed just before the revocation
+    app.dependency_overrides[require_valid_session] = lambda: revoked
+    try:
+        response = await client.post(
+            "/jobs", json={"sequence": serialized_sequence, "shots": 10}
+        )
+    finally:
+        app.dependency_overrides.pop(require_valid_session, None)
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Session has been revoked."
+    async with async_session() as session:
+        jobs = (await session.execute(select(Job))).scalars().all()
+    assert [(job.status, job.canceled_at is not None) for job in jobs] == [
+        ("CANCELED", True)
+    ]

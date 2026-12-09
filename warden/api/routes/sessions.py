@@ -1,10 +1,8 @@
-from datetime import datetime, timezone
 from logging import getLogger
-from typing import cast
 
 from fastapi import APIRouter, HTTPException
 from pydantic import UUID4
-from sqlalchemy import CursorResult, case, select, update
+from sqlalchemy import select
 
 from warden.api.routes.dependencies.auth import (
     AdminUserDep,
@@ -13,7 +11,8 @@ from warden.api.routes.dependencies.auth import (
 )
 from warden.api.routes.dependencies.db import DBSessionDep
 from warden.api.schemas.sessions import CreateSession, SessionResponse
-from warden.lib.models import Job, Session
+from warden.lib.models import Session
+from warden.lib.sessions import revoke_sessions
 
 logger = getLogger(__name__)
 router = APIRouter(prefix="/sessions")
@@ -47,37 +46,7 @@ async def revoke_session(
     session_record = result.scalar_one_or_none()
     if session_record is None:
         raise HTTPException(status_code=404, detail="Session not found.")
-    session_record.revoked_at = datetime.now(timezone.utc)
-    await db_session.flush()
-    await db_session.commit()
-
-    async with db_session.begin():
-        # Atomic claim: same pattern as `jobs.py::cancel_job`, the status
-        # and cancelability guards are re-evaluated against the live row by
-        # this single UPDATE, so there's no read-then-write gap for a
-        # concurrent scheduler pickup.
-        result = cast(
-            CursorResult,
-            await db_session.execute(
-                update(Job)
-                .where(
-                    Job.session_id == session_record.id,
-                    Job.status.not_in(("CANCELED", "DONE", "ERROR")),
-                    Job.canceled_at.is_(None),
-                )
-                .values(
-                    canceled_at=datetime.now(timezone.utc),
-                    status=case(
-                        (Job.scheduled_at.is_(None), "CANCELED"), else_=Job.status
-                    ),
-                )
-            ),
-        )
-        if result.rowcount > 0:
-            logger.info(
-                "Canceled %d job(s) attached to revoked session '%s'",
-                result.rowcount,
-                session_record.id,
-            )
+    await revoke_sessions(db_session, Session.id == session_record.id)
+    await db_session.refresh(session_record)
 
     return SessionResponse.from_model(session_record)
