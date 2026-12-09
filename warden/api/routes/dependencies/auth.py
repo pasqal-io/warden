@@ -9,8 +9,11 @@ from sqlalchemy import select
 
 from warden.api.routes.dependencies.db import DBSessionDep
 from warden.api.utils.munge import (
+    MungeCredentialError,
+    MungeError,
     MungeExpiredError,
     MungeReplayError,
+    MungeUnauthorizedError,
     decode_munge,
 )
 from warden.lib.config.config import APIConfig
@@ -75,22 +78,44 @@ async def munge_identity(
         logger.debug(
             f"Successfully decoded munge token, uid {uid} payload {str(payload)}"
         )
-    except MungeReplayError:
+    # munge's messages are only logged: they expose host details (UIDs, munged state).
+    except MungeReplayError as e:
+        logger.warning(f"MUNGE credential replayed: {e}")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="MUNGE credential replayed",
         )
-    except MungeExpiredError:
+    except MungeExpiredError as e:
+        logger.warning(f"MUNGE credential expired: {e}")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="MUNGE credential expired",
+        )
+    except MungeUnauthorizedError as e:
+        logger.warning(f"MUNGE credential not decodable by Warden: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="MUNGE credential is restricted to another user than Warden's",
+        )
+    except MungeCredentialError as e:
+        logger.warning(f"MUNGE credential rejected: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid MUNGE credential",
         )
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail=str(e),
         )
+    except MungeError as e:
+        logger.error(f"MUNGE decode failed: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="MUNGE decode failed",
+        )
     except Exception:
+        logger.exception("MUNGE decode failed")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="MUNGE decode failed",

@@ -362,8 +362,13 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
+      # munged and the munge CLI are needed by tests/api/test_munge.py, which
+      # skips itself without them; the round-trip fails the job instead.
       - name: Install system dependencies
-        run: sudo apt-get update && sudo apt-get install -y libmunge-dev
+        run: |
+          sudo apt-get update && sudo apt-get install -y libmunge-dev munge
+          sudo systemctl start munge
+          munge -n | unmunge
 
       - name: Install dependencies
         run: make install-dev

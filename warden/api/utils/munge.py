@@ -36,17 +36,34 @@ lib.munge_decode.restype = ctypes.c_int
 lib.munge_strerror.argtypes = [ctypes.c_int]
 lib.munge_strerror.restype = ctypes.c_char_p
 
+lib.munge_ctx_strerror.argtypes = [munge_ctx_t]
+lib.munge_ctx_strerror.restype = ctypes.c_char_p
+
+# munge_err_t values from munge.h
+EMUNGE_BAD_CRED = 8
+EMUNGE_CRED_EXPIRED = 15
+EMUNGE_CRED_REPLAYED = 17
+EMUNGE_CRED_UNAUTHORIZED = 18
+
 
 class MungeError(Exception):
+    """munged or libmunge failed, regardless of the credential."""
+
+
+class MungeCredentialError(MungeError):
+    """munged rejected the credential itself."""
+
+
+class MungeReplayError(MungeCredentialError):
     pass
 
 
-class MungeReplayError(MungeError):
+class MungeExpiredError(MungeCredentialError):
     pass
 
 
-class MungeExpiredError(MungeError):
-    pass
+class MungeUnauthorizedError(MungeCredentialError):
+    """The credential is restricted to a UID/GID other than this process's."""
 
 
 def decode_munge(token: bytes) -> tuple[bytes, int]:
@@ -71,15 +88,19 @@ def decode_munge(token: bytes) -> tuple[bytes, int]:
         )
 
         if rc != 0:
-            msg = lib.munge_strerror(rc).decode()
-            # rc: 15
-            if "expired" in msg.lower():
+            # The context message is more detailed, e.g. it names the client UID
+            # when the credential is restricted to another UID.
+            detail = lib.munge_ctx_strerror(ctx) or lib.munge_strerror(rc)
+            msg = detail.decode() if detail else f"munge error {rc}"
+            if rc == EMUNGE_CRED_EXPIRED:
                 raise MungeExpiredError(msg)
-            # rc: 17
-            elif "replayed" in msg.lower():
+            if rc == EMUNGE_CRED_REPLAYED:
                 raise MungeReplayError(msg)
-            else:
-                raise MungeError(msg if msg else f"munge error {rc}")
+            if rc == EMUNGE_CRED_UNAUTHORIZED:
+                raise MungeUnauthorizedError(msg)
+            if EMUNGE_BAD_CRED <= rc <= EMUNGE_CRED_UNAUTHORIZED:
+                raise MungeCredentialError(msg)
+            raise MungeError(msg)
 
         if buf.value is None:
             if length.value == 0:
