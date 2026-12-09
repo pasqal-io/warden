@@ -7,6 +7,10 @@ if not libname:
     raise RuntimeError("libmunge not found")
 
 lib = ctypes.CDLL(libname)
+# munge_decode mallocs the payload buffer; the caller must free it.
+libc = ctypes.CDLL(ctypes.util.find_library("c"))
+libc.free.argtypes = [ctypes.c_void_p]
+libc.free.restype = None
 
 munge_ctx_t = ctypes.c_void_p
 uid_t = ctypes.c_uint
@@ -86,4 +90,6 @@ def decode_munge(token: bytes) -> tuple[bytes, int]:
         return payload, uid.value
 
     finally:
+        if buf.value:
+            libc.free(buf)
         lib.munge_ctx_destroy(ctx)
