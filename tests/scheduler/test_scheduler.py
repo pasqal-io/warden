@@ -172,6 +172,9 @@ async def test_run_nominal(
             assert job.scheduled_at is not None
             assert job.results == DUMMY_RESULTS
             assert len(job.logs) > 0
+            # Every user-visible log line is prefixed with the warden job ID
+            for line in job.logs.splitlines():
+                assert line.startswith(f"[QPU job ID: {job.id}] ")
 
 
 @pytest.mark.asyncio
