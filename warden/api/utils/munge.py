@@ -1,12 +1,15 @@
 import ctypes
 import ctypes.util
+from enum import IntEnum
 
 # Load library
 libname = ctypes.util.find_library("munge")
 if not libname:
     raise RuntimeError("libmunge not found")
 
+# The ctypes signatures and EMUNGE values below match the libmunge.so.2 ABI only.
 lib = ctypes.CDLL(libname)
+
 # munge_decode mallocs the payload buffer; the caller must free it.
 libc = ctypes.CDLL(ctypes.util.find_library("c"))
 libc.free.argtypes = [ctypes.c_void_p]
@@ -36,21 +39,66 @@ lib.munge_decode.restype = ctypes.c_int
 lib.munge_strerror.argtypes = [ctypes.c_int]
 lib.munge_strerror.restype = ctypes.c_char_p
 
+lib.munge_ctx_strerror.argtypes = [munge_ctx_t]
+lib.munge_ctx_strerror.restype = ctypes.c_char_p
+
+
+class EMUNGE(IntEnum):
+    """
+    munge_err_t values from munge.h
+    see: `man munge_decode`
+    """
+
+    SOCKET = 6
+    BAD_CRED = 8
+    CRED_EXPIRED = 15
+    CRED_REPLAYED = 17
+    CRED_UNAUTHORIZED = 18
+
 
 class MungeError(Exception):
+    """munged or libmunge failed, regardless of the credential."""
+
+
+class MungeUnavailableError(MungeError):
+    """munged could not be reached."""
+
+
+class MungeCredentialError(MungeError):
+    """munged rejected the credential itself."""
+
+
+class MungeReplayError(MungeCredentialError):
     pass
 
 
-class MungeReplayError(MungeError):
+class MungeExpiredError(MungeCredentialError):
     pass
 
 
-class MungeExpiredError(MungeError):
-    pass
+class MungeUnauthorizedError(MungeCredentialError):
+    """The credential is restricted to a UID/GID other than this process's."""
 
 
 def decode_munge(token: bytes) -> tuple[bytes, int]:
-    """Decode a munge token."""
+    """Decode and validate a munge credential with the local munged.
+
+    Args:
+        token: The credential string, e.g. the value of the X-Munge-Cred header.
+
+    Returns:
+        A ``(payload, uid)`` tuple: the payload embedded in the credential
+        (``b""`` if it has none) and the UID of the process that encoded it.
+
+    Raises:
+        MungeExpiredError: The credential is older than its TTL.
+        MungeReplayError: The credential was already decoded.
+        MungeUnauthorizedError: The credential is restricted to another UID/GID.
+        MungeCredentialError: munged rejected the credential for another reason.
+        MungeUnavailableError: munged could not be reached.
+        MungeError: munged or libmunge failed for another reason.
+        RuntimeError: The munge context could not be created.
+    """
     ctx = lib.munge_ctx_create()
     if not ctx:
         raise RuntimeError("munge_ctx_create failed")
@@ -71,15 +119,21 @@ def decode_munge(token: bytes) -> tuple[bytes, int]:
         )
 
         if rc != 0:
-            msg = lib.munge_strerror(rc).decode()
-            # rc: 15
-            if "expired" in msg.lower():
+            # The context message is more detailed, e.g. it names the client UID
+            # when the credential is restricted to another UID.
+            detail = lib.munge_ctx_strerror(ctx) or lib.munge_strerror(rc)
+            msg = detail.decode() if detail else f"munge error {rc}"
+            if rc == EMUNGE.CRED_EXPIRED:
                 raise MungeExpiredError(msg)
-            # rc: 17
-            elif "replayed" in msg.lower():
+            if rc == EMUNGE.CRED_REPLAYED:
                 raise MungeReplayError(msg)
-            else:
-                raise MungeError(msg if msg else f"munge error {rc}")
+            if rc == EMUNGE.CRED_UNAUTHORIZED:
+                raise MungeUnauthorizedError(msg)
+            if EMUNGE.BAD_CRED <= rc < EMUNGE.CRED_UNAUTHORIZED:
+                raise MungeCredentialError(msg)
+            if rc == EMUNGE.SOCKET:
+                raise MungeUnavailableError(msg)
+            raise MungeError(msg)
 
         if buf.value is None:
             if length.value == 0:
