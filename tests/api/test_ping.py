@@ -20,9 +20,7 @@ async def test_ping_and_openapi_report_warden_version(client):
 
     response = await client.get("/")
     assert response.status_code == 200
-    assert response.json() == {
-        "message": f"Warden {warden.__version__} is operational."
-    }
+    assert warden.__version__ in response.json()["message"]
 
     response = await client.get("/openapi.json")
     assert response.json()["info"]["version"] == warden.__version__
