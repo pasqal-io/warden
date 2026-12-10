@@ -49,6 +49,7 @@ class EMUNGE(IntEnum):
     see: `man munge_decode`
     """
 
+    SOCKET = 6
     BAD_CRED = 8
     CRED_EXPIRED = 15
     CRED_REPLAYED = 17
@@ -57,6 +58,10 @@ class EMUNGE(IntEnum):
 
 class MungeError(Exception):
     """munged or libmunge failed, regardless of the credential."""
+
+
+class MungeUnavailableError(MungeError):
+    """munged could not be reached."""
 
 
 class MungeCredentialError(MungeError):
@@ -90,7 +95,8 @@ def decode_munge(token: bytes) -> tuple[bytes, int]:
         MungeReplayError: The credential was already decoded.
         MungeUnauthorizedError: The credential is restricted to another UID/GID.
         MungeCredentialError: munged rejected the credential for another reason.
-        MungeError: munged or libmunge failed, e.g. the daemon is unreachable.
+        MungeUnavailableError: munged could not be reached.
+        MungeError: munged or libmunge failed for another reason.
         RuntimeError: The munge context could not be created.
     """
     ctx = lib.munge_ctx_create()
@@ -125,6 +131,8 @@ def decode_munge(token: bytes) -> tuple[bytes, int]:
                 raise MungeUnauthorizedError(msg)
             if EMUNGE.BAD_CRED <= rc < EMUNGE.CRED_UNAUTHORIZED:
                 raise MungeCredentialError(msg)
+            if rc == EMUNGE.SOCKET:
+                raise MungeUnavailableError(msg)
             raise MungeError(msg)
 
         if buf.value is None:

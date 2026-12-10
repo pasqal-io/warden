@@ -14,6 +14,7 @@ from warden.api.utils.munge import (
     MungeExpiredError,
     MungeReplayError,
     MungeUnauthorizedError,
+    MungeUnavailableError,
     decode_munge,
 )
 from warden.lib.config.config import APIConfig
@@ -103,10 +104,11 @@ async def munge_identity(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid MUNGE credential",
         )
-    except ValueError as e:
+    except MungeUnavailableError as e:
+        logger.error(f"MUNGE daemon unavailable: {e}")
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=str(e),
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="MUNGE service unavailable",
         )
     except MungeError as e:
         logger.error(f"MUNGE decode failed: {e}")
