@@ -9,7 +9,7 @@ Middleware for the integration of a QPU into an HPC center. It is composed of tw
 
 - Python 3.11 / 3.12 / 3.13 / 3.14
 - make, git, curl, build toolchain
-- [munge](https://github.com/dun/munge/wiki/Installation-Guide)
+- [munge](https://github.com/dun/munge/wiki/Installation-Guide) with libmunge ABI version 2 (`libmunge.so.2`)
 
 For optional/dev requirements, check [CONTRIBUTING.md](CONTRIBUTING.md)
 
