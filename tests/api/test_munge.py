@@ -12,25 +12,36 @@ from warden.api.utils.munge import (
     decode_munge,
 )
 
-pytestmark = pytest.mark.skipif(
-    shutil.which("munge") is None, reason="needs the munge CLI and a running munged"
-)
+
+# Skip the munge tests if munge cli is unavailable
+# Fails if `--require-munge` is passed to pytest
+@pytest.fixture(autouse=True)
+def munge_available(request):
+    if shutil.which("munge") is None:
+        if request.config.getoption("--require-munge"):
+            pytest.fail("--require-munge is set but the munge CLI is not installed")
+        pytest.skip("needs the munge CLI and a running munged")
 
 
 def mint(*args: str) -> bytes:
     return subprocess.run(
-        ["munge", "-n", *args], check=True, capture_output=True
+        ["munge", *args], check=True, capture_output=True
     ).stdout.strip()
 
 
 def test_decode_valid_credential():
-    payload, uid = decode_munge(mint())
+    payload, uid = decode_munge(mint("-n"))
     assert (payload, uid) == (b"", os.getuid())
+
+
+def test_decode_valid_credential_with_payload():
+    payload, uid = decode_munge(mint("-s", "PAYLOAD"))
+    assert (payload, uid) == (b"PAYLOAD", os.getuid())
 
 
 def test_decode_credential_restricted_to_another_uid():
     with pytest.raises(MungeUnauthorizedError, match="Unauthorized credential"):
-        decode_munge(mint("--restrict-uid", str(os.getuid() + 1)))
+        decode_munge(mint("-n", "--restrict-uid", str(os.getuid() + 1)))
 
 
 def test_decode_malformed_credential():
@@ -41,7 +52,9 @@ def test_decode_malformed_credential():
 @pytest.mark.asyncio
 async def test_unauthorized_credential_gets_dedicated_401_and_is_logged(caplog):
     with pytest.raises(HTTPException) as exc:
-        await munge_identity(mint("--restrict-uid", str(os.getuid() + 1)).decode())
+        await munge_identity(
+            mint("-n", "--restrict-uid", str(os.getuid() + 1)).decode()
+        )
     assert exc.value.status_code == 401
     assert exc.value.detail == (
         "MUNGE credential is restricted to another user than Warden's"
