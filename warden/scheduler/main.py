@@ -124,6 +124,17 @@ async def run_cancellation_worker(engine: AsyncEngine, conf: Config):
     await cancellation_worker(conf=conf, session_factory=session_factory)
 
 
+async def run_session_reaper(engine: AsyncEngine, conf: Config):
+    """Session reaper main logic
+
+    Runs the session reaper in an infinite loop.
+    Gets canceled by `main_async` when stop signal is received.
+    """
+    session_factory = async_sessionmaker(bind=engine, expire_on_commit=False)
+
+    await session_reaper(conf=conf, session_factory=session_factory)
+
+
 async def shutdown(engine: AsyncEngine):
     """Cleanup tasks and close DB connections."""
 
@@ -165,8 +176,7 @@ async def main_async(conf: Config | None = None):
             run_cancellation_worker(engine, conf), name="Cancellation Worker"
         )
         reaper_task = loop.create_task(
-            session_reaper(conf, async_sessionmaker(engine, expire_on_commit=False)),
-            name="Session Reaper",
+            run_session_reaper(engine, conf), name="Session Reaper"
         )
 
         # Wait for stop signal

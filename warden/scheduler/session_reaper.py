@@ -21,6 +21,7 @@ async def session_reaper(
     max_lifetime = timedelta(seconds=conf.scheduler.session_max_lifetime_s)
     if max_lifetime < timedelta(0):
         return
+    sleep_interval = conf.scheduler.db_polling_interval_s
     logger.info("Session reaper running.")
     while True:
         try:
@@ -29,8 +30,11 @@ async def session_reaper(
                 revoked = await revoke_sessions(db_session, Session.created_at < cutoff)
             if revoked:
                 logger.info("Revoked %d session(s) past their lifetime", len(revoked))
+                logger.debug("Revoked sessions: %s", ", ".join(map(str, revoked)))
+            else:
+                logger.debug("No session to revoke, sleeping %ss", sleep_interval)
         except Exception:
             # A failed pass (e.g. the database is briefly unavailable) must
             # not stop the lifetime from being enforced on the next one.
             logger.exception("Session reaper pass failed")
-        await asyncio.sleep(conf.scheduler.db_polling_interval_s)
+        await asyncio.sleep(sleep_interval)

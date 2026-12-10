@@ -121,6 +121,7 @@ async def test_revoke_revoked_session_keeps_first_revocation_time(client, app):
     assert response.status_code == 200
     revoked_at = datetime.fromisoformat(response.json()["revoked_at"])
     # Database backends differ on timezone and sub-second precision
+    # (only Postgres returns UTC-aware datetime)
     assert abs(revoked_at.replace(tzinfo=timezone.utc) - two_hours_ago) < timedelta(
         seconds=1
     )
