@@ -101,6 +101,8 @@ migrate:
 # cluster admin warden requests 
 URL ?= http://localhost:8006
 MESSAGE ?= Update
+# Pipe the munge credential to curl via stdin (-H @-) so it never appears in process argv.
+MUNGE_HEADER = munge -n | sed 's/^/X-Munge-Cred: /'
 
 define ACCESSIBLE_POST_JSON_PAYLOAD
 {"is_accessible": $(IS_ACCESSIBLE), "message": "$(MESSAGE)"}
@@ -114,20 +116,20 @@ set-accessible:
 		exit 1; \
 	fi
 
-	curl -X POST $(URL)/accessible \
-		-H "X-Munge-Cred: $$(munge -n)" \
+	$(MUNGE_HEADER) | curl -X POST $(URL)/accessible \
+		-H @- \
 		-H "Content-Type: application/json" \
 		-d '$(ACCESSIBLE_POST_JSON_PAYLOAD)'
 
 get-logs:
 
-	curl -X GET $(URL)/jobs/$(ID)/logs \
-		-H "X-Munge-Cred: $$(munge -n)"
+	$(MUNGE_HEADER) | curl -X GET $(URL)/jobs/$(ID)/logs \
+		-H @-
 
 get-status:
 
-	curl -s -X GET $(URL)/status\
-		-H "X-Munge-Cred: $$(munge -n)"
+	$(MUNGE_HEADER) | curl -s -X GET $(URL)/status \
+		-H @-
 
 ping:
 	curl $(URL)
