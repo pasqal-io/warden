@@ -362,11 +362,17 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
+      # munged and the munge CLI are needed by tests/api/test_munge.py.
       - name: Install system dependencies
-        run: sudo apt-get update && sudo apt-get install -y libmunge-dev
+        run: |
+          sudo apt-get update && sudo apt-get install -y libmunge-dev munge
+          sudo systemctl start munge
+          timeout 30 bash -c 'until munge -n | unmunge > /dev/null; do sleep 1; done'
 
       - name: Install dependencies
         run: make install-dev
 
       - name: Run migrations + tests
+        env:
+          PYTEST_ADDOPTS: --require-munge
         run: make test-${{ matrix.database-backend }}
