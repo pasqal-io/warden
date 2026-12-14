@@ -367,7 +367,7 @@ jobs:
         run: |
           sudo apt-get update && sudo apt-get install -y libmunge-dev munge
           sudo systemctl start munge
-          munge -n | unmunge
+          timeout 30 bash -c 'until munge -n | unmunge > /dev/null; do sleep 1; done'
 
       - name: Install dependencies
         run: make install-dev

@@ -1,3 +1,4 @@
+import logging
 import os
 import shutil
 import subprocess
@@ -19,8 +20,8 @@ from warden.api.utils.munge import (
 def munge_available(request):
     if shutil.which("munge") is None:
         if request.config.getoption("--require-munge"):
-            pytest.fail("--require-munge is set but the munge CLI is not installed")
-        pytest.skip("needs the munge CLI and a running munged")
+            pytest.fail("--require-munge is set but the munge CLI is not reachable")
+        pytest.skip("Needs the munge CLI and a running munged")
 
 
 def mint(*args: str) -> bytes:
@@ -51,6 +52,7 @@ def test_decode_malformed_credential():
 
 @pytest.mark.asyncio
 async def test_unauthorized_credential_gets_dedicated_401_and_is_logged(caplog):
+    caplog.set_level(logging.INFO, logger="warden")
     with pytest.raises(HTTPException) as exc:
         await munge_identity(
             mint("-n", "--restrict-uid", str(os.getuid() + 1)).decode()
@@ -64,6 +66,7 @@ async def test_unauthorized_credential_gets_dedicated_401_and_is_logged(caplog):
 
 @pytest.mark.asyncio
 async def test_invalid_credential_hides_munge_reason_from_client(caplog):
+    caplog.set_level(logging.INFO, logger="warden")
     with pytest.raises(HTTPException) as exc:
         await munge_identity("MUNGE:not-a-credential:")
     assert exc.value.status_code == 401

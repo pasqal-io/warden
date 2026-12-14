@@ -84,7 +84,7 @@ def decode_munge(token: bytes) -> tuple[bytes, int]:
     """Decode and validate a munge credential with the local munged.
 
     Args:
-        token: The credential string, e.g. the value of the X-Munge-Cred header.
+        token: Munge token bytes.
 
     Returns:
         A ``(payload, uid)`` tuple: the payload embedded in the credential

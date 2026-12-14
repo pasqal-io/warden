@@ -81,25 +81,25 @@ async def munge_identity(
         )
     # munge's messages are only logged: they expose host details (UIDs, munged state).
     except MungeReplayError as e:
-        logger.warning(f"MUNGE credential replayed: {e}")
+        logger.info(f"MUNGE credential replayed: {e}")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="MUNGE credential replayed",
         )
     except MungeExpiredError as e:
-        logger.warning(f"MUNGE credential expired: {e}")
+        logger.info(f"MUNGE credential expired: {e}")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="MUNGE credential expired",
         )
     except MungeUnauthorizedError as e:
-        logger.warning(f"MUNGE credential not decodable by Warden: {e}")
+        logger.info(f"MUNGE credential not decodable by Warden: {e}")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="MUNGE credential is restricted to another user than Warden's",
         )
     except MungeCredentialError as e:
-        logger.warning(f"MUNGE credential rejected: {e}")
+        logger.info(f"MUNGE credential rejected: {e}")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid MUNGE credential",
