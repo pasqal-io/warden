@@ -180,6 +180,17 @@ class SchedulerConfig(WardenSettings):
         ),
     )
 
+    session_max_lifetime_s: float = Field(
+        default=-1,
+        description=(
+            "Maximum time in seconds a session can stay open. Past it, the "
+            "session is revoked and its unfinished jobs are canceled. This "
+            "bounds sessions that were never released, e.g. because the Slurm "
+            "job epilog failed. Keep it above the longest time limit of the "
+            "Slurm jobs using the QPU. Set to -1 for no time limit."
+        ),
+    )
+
 
 class QPUConfig(WardenSettings):
     """QPU backend connection configuration."""
