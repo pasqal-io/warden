@@ -69,7 +69,7 @@ git checkout "$WARDEN_VERSION"
 # Wait for user input
 while true; do
     warn "Open ${INSTALL_DIR}/config.mk to review the configuration before proceeding with installation."
-    warn "PYTHON must point to Python 3.11 or 3.12."
+    warn "PYTHON must point to Python 3.11, 3.12, 3.13 or 3.14."
     read -r -p "Press Enter to validate the configuration..." < /dev/tty
 
     if validate_python_config; then
