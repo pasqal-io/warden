@@ -5,6 +5,14 @@ from tests.mock_qpu_api.app import create_app
 from warden.lib.config.config import Config
 
 
+@pytest.fixture(scope="session", autouse=True)
+def isolated_config_dir(tmp_path_factory):
+    """Run from an empty dir so Config() ignores the local config.yaml and .env"""
+    with pytest.MonkeyPatch.context() as mp:
+        mp.chdir(tmp_path_factory.mktemp("cwd"))
+        yield
+
+
 def pytest_addoption(parser):
     parser.addoption(
         "--require-munge",
