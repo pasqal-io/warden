@@ -123,8 +123,8 @@ async def scheduler_task_timeout(delay: float, scheduler_task: Task):
             pass
 
 
-def build_conf(strategy: SchedulerStrategy, qpu_uri: str) -> Config:
-    return Config(
+def build_conf(strategy: SchedulerStrategy, qpu_uri: str, make_config) -> Config:
+    return make_config(
         scheduler=SchedulerConfig(
             strategy=strategy,
             db_polling_interval_s=0.01,

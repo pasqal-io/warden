@@ -14,19 +14,18 @@ from warden.lib.config.config import (
 )
 
 
-def test_scheduler():
-    assert Config().scheduler.strategy is SchedulerStrategy.FIFO
+def test_scheduler(tmp_path):
+    assert Config(config_dir=tmp_path).scheduler.strategy is SchedulerStrategy.FIFO
 
     with pytest.raises(ValidationError):
         SchedulerConfig(strategy=cast(Any, "NOT_FIFO"))
 
 
 def test_config_env_vars_use_warden_prefix(monkeypatch, tmp_path):
-    monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("WARDEN_API_HOST", "127.0.0.1")
     monkeypatch.setenv("API_HOST", "192.0.2.10")
 
-    config = Config()
+    config = Config(config_dir=tmp_path)
 
     assert config.api.host == "127.0.0.1"
 
@@ -36,12 +35,11 @@ def test_config_env_vars_nocase(monkeypatch, tmp_path):
     Test that the parameters with underscores can be set by removing underscores
     in the env-variable alternative
     """
-    monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("WARDEN_SCHEDULER_QPUPOLLINGINTERVALS", "999")
     monkeypatch.setenv("WARDEN_QPU_RETRYMAX", "999")
     monkeypatch.setenv("WARDEN_API_AUTHORIZEDUSERS", '[1001, "9999"]')
 
-    config = Config()
+    config = Config(config_dir=tmp_path)
 
     assert config.scheduler.qpu_polling_interval_s == 999
     assert config.qpu.retry_max == 999
@@ -55,30 +53,27 @@ def test_config_database_name_env_var_without_backend_defaults_to_sqlite(
     Setting only WARDEN_DATABASE_NAME (no WARDEN_DATABASE_BACKEND), as done by
     some warden.mk targets, must not break discriminated-union validation.
     """
-    monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("WARDEN_DATABASE_NAME", "no_qpu.db")
 
-    config = Config()
+    config = Config(config_dir=tmp_path)
 
     assert config.database == SqliteConfig(name="no_qpu.db")
 
 
 def test_config_parse_lists_from_env(monkeypatch, tmp_path):
-    monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("WARDEN_API_AUTHORIZEDUSERS", '[1001, "9999"]')
     monkeypatch.setenv("WARDEN_API_ADMINUSERS", '[1001, "9999"]')
 
-    config = Config()
+    config = Config(config_dir=tmp_path)
 
     assert config.api.authorized_users == ["1001", "9999"]
     assert config.api.admin_users == ["1001", "9999"]
 
 
 def test_unprefixed_env_vars_do_not_override_config(monkeypatch, tmp_path):
-    monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("API_HOST", "127.0.0.1")
 
-    config = Config()
+    config = Config(config_dir=tmp_path)
 
     assert config.api.host == "0.0.0.0"
 

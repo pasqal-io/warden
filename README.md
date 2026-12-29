@@ -50,6 +50,8 @@ Configuration is done:
 1. using the config file `config.yaml` at the project root
 2. using environment variables - takes precedence over the config file
 
+`config.yaml` and `.env` are read from the current directory. Another directory can be given with `Config(config_dir=...)`, or `alembic -x config_dir=...` for migrations.
+
 Configuration keys from `config.yaml` can be set or overridden by environment variables by converting the key path to uppercase, prefixing it with `WARDEN_`, and separating nested keys with underscores.
 
 For example, given the following YAML:

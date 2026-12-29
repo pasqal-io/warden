@@ -20,6 +20,7 @@ from pydantic import (
 )
 from pydantic_settings import (
     BaseSettings,
+    DotEnvSettingsSource,
     PydanticBaseSettingsSource,
     SettingsConfigDict,
 )
@@ -311,6 +312,11 @@ DEFAULT_LOGGING_CONFIG: dict[str, Any] = {
 
 
 class Config(WardenSettings):
+    config_dir: Path | None = Field(
+        default=None,
+        exclude=True,
+        description="Directory holding config.yaml and .env, current dir by default.",
+    )
     api: APIConfig = APIConfig()
     database: DatabaseConfig = SqliteConfig()
     scheduler: SchedulerConfig = SchedulerConfig()
@@ -375,9 +381,10 @@ class Config(WardenSettings):
             def __call__(self) -> dict[str, Any]:
                 return _load_config_file(self.path)
 
+        config_dir = Path(init_settings.init_kwargs.get(to_nocase("config_dir")) or ".")
         return (
             env_settings,  # Highest precedence: from env variables
             init_settings,  # from Config(...)
-            dotenv_settings,  # from .env
-            YamlSettingsSource(settings_cls, Path.cwd() / CONFIG_FILENAME),
+            DotEnvSettingsSource(settings_cls, env_file=config_dir / ".env"),
+            YamlSettingsSource(settings_cls, config_dir / CONFIG_FILENAME),
         )
