@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -103,6 +103,28 @@ async def test_revoke_session_success(client, app):
     with mock_munge_auth(app, uid=0):
         response = await client.delete(f"/sessions/{new_session.id}")
     assert response.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_revoke_revoked_session_keeps_first_revocation_time(client, app):
+    """Revoking an already revoked session succeeds and does not move revoked_at"""
+    async_session = app.state.db_session_factory
+    two_hours_ago = datetime.now(timezone.utc) - timedelta(hours=2)
+    revoked = Session(user_id="1000", slurm_job_id="1", revoked_at=two_hours_ago)
+
+    async with async_session() as session:
+        session.add(revoked)
+        await session.commit()
+
+    with mock_munge_auth(app, uid=0):
+        response = await client.delete(f"/sessions/{revoked.id}")
+    assert response.status_code == 200
+    revoked_at = datetime.fromisoformat(response.json()["revoked_at"])
+    # Database backends differ on timezone and sub-second precision
+    # (only Postgres returns UTC-aware datetime)
+    assert abs(revoked_at.replace(tzinfo=timezone.utc) - two_hours_ago) < timedelta(
+        seconds=1
+    )
 
 
 @pytest.mark.asyncio

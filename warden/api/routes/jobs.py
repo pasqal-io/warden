@@ -19,7 +19,9 @@ from warden.api.schemas.jobs import (
     try_parse_AHSSequence,
 )
 from warden.api.utils.cudaq import normalize_cudaq_sequence
+from warden.lib.models import Session
 from warden.lib.qpu_client import QPUClientRequestError
+from warden.lib.sessions import cancel_unfinished_jobs
 
 logger = getLogger(__name__)
 router = APIRouter(prefix="/jobs")
@@ -64,6 +66,14 @@ async def create_job(
     db_session.add(new_job)
     await db_session.flush()
     await db_session.commit()
+    # The session may have been revoked since it was checked, by a
+    # revocation that could not see this job yet.
+    if await db_session.scalar(
+        select(Session.revoked_at).where(Session.id == session.id)
+    ):
+        await cancel_unfinished_jobs(db_session, Job.id == new_job.id)
+        await db_session.commit()
+        raise HTTPException(status_code=403, detail="Session has been revoked.")
     logger.info(f"Created warden job {new_job.id} for slurm job {session.slurm_job_id}")
     return JobResponse.from_model(new_job)
 
