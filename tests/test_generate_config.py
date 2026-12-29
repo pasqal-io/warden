@@ -173,7 +173,7 @@ def test_migrate_preserves_overrides_and_backs_up_previous_file(tmp_path, monkey
 
     migrate()
 
-    assert Config().api.host == "127.0.0.1"
+    assert Config(config_dir=tmp_path).api.host == "127.0.0.1"
     assert (
         tmp_path / "config.backup-1.yaml"
     ).read_text() == "api:\n  host: 127.0.0.1\n"
@@ -216,14 +216,14 @@ def test_generate_config_round_trips_to_defaults(monkeypatch, tmp_path):
     empty_dir = tmp_path / "empty"
     empty_dir.mkdir()
     monkeypatch.chdir(empty_dir)
-    expected = Config().model_dump()
+    expected = Config(config_dir=tmp_path).model_dump()
     del expected["logging"]
 
     generated_dir = tmp_path / "generated"
     generated_dir.mkdir()
     (generated_dir / "config.yaml").write_text(generate_config())
     monkeypatch.chdir(generated_dir)
-    actual = Config().model_dump()
+    actual = Config(config_dir=tmp_path).model_dump()
 
     assert actual["logging"]
     del actual["logging"]
@@ -242,5 +242,5 @@ def test_ignore_invalid_config(tmp_path, monkeypatch):
     migrate()
 
     # Verify that the generated config.yaml ignored previously set values
-    conf = Config()
+    conf = Config(config_dir=tmp_path)
     assert conf.api.host != "127.0.0.9"

@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
 
 from tests.mock_qpu_api.config import TimedConfig
 from tests.mock_qpu_api.samples import FAKE_RESULTS
-from warden.lib.config import Config, QPUConfig, SchedulerConfig, SchedulerStrategy
+from warden.lib.config import QPUConfig, SchedulerConfig, SchedulerStrategy
 from warden.lib.models import Job, Session
 from warden.scheduler.main import run_cancellation_worker, run_scheduler
 
@@ -32,6 +32,7 @@ async def test_run_scheduler_integration(
     db_session_maker: async_sessionmaker,
     mock_qpu_api_app: FastAPI,
     caplog,
+    make_config,
 ):
     """Test nominal behavior of scheduler with mock qpu api
 
@@ -55,7 +56,7 @@ async def test_run_scheduler_integration(
     TEST_TIMEOUT_S = 10
     N_JOBS = 10
 
-    conf = Config(
+    conf = make_config(
         scheduler=SchedulerConfig(
             strategy=strategy,
             db_polling_interval_s=0.01,
@@ -120,6 +121,7 @@ async def test_run_scheduler_integration_cancellation_worker(
     db_session_maker: async_sessionmaker,
     mock_qpu_api_app: FastAPI,
     caplog,
+    make_config,
 ):
     """Test behavior of scheduler with mock qpu api when jobs are requested to be deleted
 
@@ -149,7 +151,7 @@ async def test_run_scheduler_integration_cancellation_worker(
     N_JOBS = 5
     N_SHOTS = 500
 
-    conf = Config(
+    conf = make_config(
         scheduler=SchedulerConfig(
             strategy=strategy,
             db_polling_interval_s=0.1,

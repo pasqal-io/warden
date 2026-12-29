@@ -17,7 +17,10 @@ from warden.lib.models import Base
 # access to the values within the .ini file in use.
 config = context.config
 
-app_config = Config()
+# `alembic -x config_dir=/some/dir upgrade head` to read config.yaml/.env elsewhere
+app_config = Config(
+    config_dir=context.get_x_argument(as_dictionary=True).get("config_dir")
+)
 config.set_main_option("sqlalchemy.url", build_db_url(app_config.database))
 
 logger = getLogger(__name__)

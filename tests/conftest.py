@@ -5,12 +5,12 @@ from tests.mock_qpu_api.app import create_app
 from warden.lib.config.config import Config
 
 
-@pytest.fixture(scope="session", autouse=True)
-def isolated_config_dir(tmp_path_factory):
-    """Run from an empty dir so Config() ignores the local config.yaml and .env"""
-    with pytest.MonkeyPatch.context() as mp:
-        mp.chdir(tmp_path_factory.mktemp("cwd"))
-        yield
+@pytest.fixture(scope="session")
+def make_config(tmp_path_factory):
+    """Config factory reading config.yaml/.env from an empty dir, so that the
+    local ones are ignored. Use it instead of Config(...) in tests."""
+    config_dir = tmp_path_factory.mktemp("config")
+    return lambda **kwargs: Config(config_dir=config_dir, **kwargs)
 
 
 def pytest_addoption(parser):
@@ -36,5 +36,5 @@ def db_backend_config(request):
 
 
 @pytest.fixture(scope="session")
-def config_db(db_backend_config):
-    yield Config(database=db_backend_config)
+def config_db(db_backend_config, make_config):
+    yield make_config(database=db_backend_config)

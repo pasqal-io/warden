@@ -15,7 +15,6 @@ from warden.api.routes.dependencies.qpu_client import get_qpu_client
 from warden.lib.config.config import (
     API_PREFIX,
     APIConfig,
-    Config,
     DatabaseConfig,
     QPUConfig,
 )
@@ -24,9 +23,11 @@ from warden.lib.qpu_client.client import QPUClient
 
 
 @pytest_asyncio.fixture
-async def app(db_backend_config: DatabaseConfig) -> AsyncGenerator[FastAPI, None]:
+async def app(
+    db_backend_config: DatabaseConfig, make_config
+) -> AsyncGenerator[FastAPI, None]:
     api = APIConfig(port=9999)
-    config = Config(database=db_backend_config, api=api)
+    config = make_config(database=db_backend_config, api=api)
     app: FastAPI = create_app(config)
     # create tables in the test database
     async with app.state.db_engine.begin() as conn:

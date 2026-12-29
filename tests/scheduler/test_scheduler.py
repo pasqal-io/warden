@@ -44,6 +44,7 @@ DUMMY_RESULTS = json.dumps([{"counter": {"0001": 1, "0010": 2, "0100": 3, "1000"
 @pytest.mark.parametrize("strategy", list(SchedulerStrategy))
 async def test_run_nominal(
     strategy: SchedulerStrategy,
+    make_config,
     db_engine: AsyncEngine,
     db_session_maker: async_sessionmaker,
     httpx_mock: HTTPXMock,
@@ -76,7 +77,7 @@ async def test_run_nominal(
     TEST_TIMEOUT_S = 3
     N_JOBS = 10
 
-    conf: Config = build_conf(strategy, QPU_URI)
+    conf: Config = build_conf(strategy, QPU_URI, make_config)
 
     ##################
     ### TEST SETUP ###
@@ -181,6 +182,7 @@ async def test_run_nominal(
 @pytest.mark.parametrize("strategy", list(SchedulerStrategy))
 async def test_run_resume_job(
     strategy: SchedulerStrategy,
+    make_config,
     db_engine: AsyncEngine,
     db_session_maker: async_sessionmaker,
     httpx_mock: HTTPXMock,
@@ -223,7 +225,7 @@ async def test_run_resume_job(
     ALREADY_DONE_BACKEND_ID = "3"
     N_JOBS = 3
 
-    conf: Config = build_conf(strategy, QPU_URI)
+    conf: Config = build_conf(strategy, QPU_URI, make_config)
 
     ##################
     ### TEST SETUP ###
@@ -364,6 +366,7 @@ async def test_run_resume_job(
 @pytest.mark.parametrize("strategy", list(SchedulerStrategy))
 async def test_run_qpu_down(
     strategy: SchedulerStrategy,
+    make_config,
     db_engine: AsyncEngine,
     db_session_maker: async_sessionmaker,
     httpx_mock: HTTPXMock,
@@ -397,7 +400,7 @@ async def test_run_qpu_down(
 
     EXPECTED_STATUS = "ERROR"
 
-    conf: Config = build_conf(strategy, QPU_URI)
+    conf: Config = build_conf(strategy, QPU_URI, make_config)
     conf.scheduler.qpu_polling_interval_s = 0.01  # <----- IMPORTANT TO THIS TEST
     conf.scheduler.qpu_polling_timeout_s = 0.03  # <----- IMPORTANT TO THIS TEST
 
@@ -446,6 +449,7 @@ async def test_run_qpu_down(
 @pytest.mark.parametrize("strategy", list(SchedulerStrategy))
 async def test_run_job_timeout(
     strategy: SchedulerStrategy,
+    make_config,
     db_engine: AsyncEngine,
     db_session_maker: async_sessionmaker,
     httpx_mock: HTTPXMock,
@@ -510,7 +514,7 @@ async def test_run_job_timeout(
     JOB_TIMEOUT_IDS = rng.sample(job_ids, N_JOBS_TIMEOUT)
     JOB_TIMEOUT_CANCELED_ID = JOB_TIMEOUT_IDS[0::2]
 
-    conf: Config = build_conf(strategy, QPU_URI)
+    conf: Config = build_conf(strategy, QPU_URI, make_config)
     # Set job_polling_timeout_s to 0 to force timeout
     # if the first job status poll is not "DONE"
     conf.scheduler.job_polling_timeout_s = 0  # <----- IMPORTANT TO THIS TEST
@@ -681,6 +685,7 @@ async def test_run_job_timeout(
 @pytest.mark.parametrize("strategy", list(SchedulerStrategy))
 async def test_run_resume_job_timeout(
     strategy: SchedulerStrategy,
+    make_config,
     db_engine: AsyncEngine,
     db_session_maker: async_sessionmaker,
     httpx_mock: HTTPXMock,
@@ -716,7 +721,7 @@ async def test_run_resume_job_timeout(
     JOB_CREATED_AT = NOW - timedelta(seconds=120)
     EXPECTED_JOB_STATUS = "CANCELED"
 
-    conf: Config = build_conf(strategy, QPU_URI)
+    conf: Config = build_conf(strategy, QPU_URI, make_config)
     # Setting the scheduler's config to a timeout shorter than the job's age
     conf.scheduler.job_polling_timeout_s = 60
 
@@ -811,6 +816,7 @@ async def test_run_resume_job_timeout(
 @pytest.mark.parametrize("strategy", list(SchedulerStrategy))
 async def test_run_retry_transient_errors(
     strategy: SchedulerStrategy,
+    make_config,
     db_engine: AsyncEngine,
     db_session_maker: async_sessionmaker,
     httpx_mock: HTTPXMock,
@@ -847,7 +853,7 @@ async def test_run_retry_transient_errors(
     TEST_TIMEOUT_S = 3
     N_JOBS = 1
 
-    conf: Config = build_conf(strategy, QPU_URI)
+    conf: Config = build_conf(strategy, QPU_URI, make_config)
     # Setting retr_sleep_s to 0 to speed up testing
     # max_try arbitrarily set to 10, must be more than the number of errors
     # the helper function '_add_transient_errors' adds
@@ -966,6 +972,7 @@ async def test_run_retry_transient_errors(
 @pytest.mark.parametrize("strategy", list(SchedulerStrategy))
 async def test_run_qpu_api_unreachable(
     strategy: SchedulerStrategy,
+    make_config,
     db_engine: AsyncEngine,
     db_session_maker: async_sessionmaker,
     httpx_mock: HTTPXMock,
@@ -999,7 +1006,7 @@ async def test_run_qpu_api_unreachable(
     N_JOBS = 1
     EXPECTED_STATUS = "ERROR"
 
-    conf: Config = build_conf(strategy, QPU_URI)
+    conf: Config = build_conf(strategy, QPU_URI, make_config)
 
     ##################
     ### TEST SETUP ###
@@ -1041,6 +1048,7 @@ async def test_run_qpu_api_unreachable(
 @pytest.mark.parametrize("strategy", list(SchedulerStrategy))
 async def test_run_job_creation_client_error(
     strategy: SchedulerStrategy,
+    make_config,
     db_engine: AsyncEngine,
     db_session_maker: async_sessionmaker,
     httpx_mock: HTTPXMock,
@@ -1075,7 +1083,7 @@ async def test_run_job_creation_client_error(
     N_JOBS = 3
     EXPECTED_STATUS = "ERROR"
 
-    conf: Config = build_conf(strategy, QPU_URI)
+    conf: Config = build_conf(strategy, QPU_URI, make_config)
 
     ##################
     ### TEST SETUP ###
@@ -1130,6 +1138,7 @@ async def test_run_job_creation_client_error(
 @pytest.mark.parametrize("strategy", list(SchedulerStrategy))
 async def test_run_job_client_error_timeout(
     strategy: SchedulerStrategy,
+    make_config,
     db_engine: AsyncEngine,
     db_session_maker: async_sessionmaker,
     httpx_mock: HTTPXMock,
@@ -1169,7 +1178,7 @@ async def test_run_job_client_error_timeout(
     N_JOBS = 1
     EXPECTED_STATUS = "ERROR"
 
-    conf: Config = build_conf(strategy, QPU_URI)
+    conf: Config = build_conf(strategy, QPU_URI, make_config)
     # Set job_polling_timeout_s to a non-negative value to
     # avoid infinite job status polling
     conf.scheduler.job_polling_timeout_s = 0.5  # <----- IMPORTANT TO THIS TEST
@@ -1249,6 +1258,7 @@ async def test_run_job_client_error_timeout(
 @pytest.mark.parametrize("strategy", list(SchedulerStrategy))
 async def test_run_job_canceled_by_cancellation_worker(
     strategy: SchedulerStrategy,
+    make_config,
     db_engine: AsyncEngine,
     db_session_maker: async_sessionmaker,
     httpx_mock: HTTPXMock,
@@ -1286,7 +1296,7 @@ async def test_run_job_canceled_by_cancellation_worker(
 
     JOB_ID_CANCELED = 5
 
-    conf: Config = build_conf(strategy, QPU_URI)
+    conf: Config = build_conf(strategy, QPU_URI, make_config)
 
     ##################
     ### TEST SETUP ###
@@ -1424,6 +1434,7 @@ async def test_run_job_canceled_by_cancellation_worker(
 @pytest.mark.parametrize("strategy", list(SchedulerStrategy))
 async def test_run_cancel_does_not_leak_db_commit_task(
     strategy: SchedulerStrategy,
+    make_config,
     db_engine: AsyncEngine,
     db_session_maker: async_sessionmaker,
     httpx_mock: HTTPXMock,
@@ -1437,7 +1448,7 @@ async def test_run_cancel_does_not_leak_db_commit_task(
 
     caplog.set_level(logging.INFO, logger="warden")
 
-    conf: Config = build_conf(strategy, QPU_URI)
+    conf: Config = build_conf(strategy, QPU_URI, make_config)
 
     httpx_mock.add_response(
         method="GET",
@@ -1499,6 +1510,7 @@ async def test_run_cancel_does_not_leak_db_commit_task(
 @pytest.mark.parametrize("strategy", list(SchedulerStrategy))
 async def test_run_worker_crash_commits_pending_update(
     strategy: SchedulerStrategy,
+    make_config,
     db_engine: AsyncEngine,
     db_session_maker: async_sessionmaker,
     httpx_mock: HTTPXMock,
@@ -1516,7 +1528,7 @@ async def test_run_worker_crash_commits_pending_update(
 
     caplog.set_level(logging.INFO, logger="warden")
 
-    conf: Config = build_conf(strategy, QPU_URI)
+    conf: Config = build_conf(strategy, QPU_URI, make_config)
 
     httpx_mock.add_response(
         method="GET",
